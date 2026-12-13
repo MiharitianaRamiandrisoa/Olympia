@@ -34,7 +34,7 @@ final class RestaurantCrudController extends AbstractEntityCrudController
 
         return array_merge([
             TextField::new('enseigneNom', 'Nom de l’enseigne')->onlyOnForms()->setRequired(true),
-            TextareaField::new('description', 'Description du restaurant')->onlyOnForms(),
+            $this->richTextField('description', 'Description du restaurant'),
             TextField::new('enseigneTelephone', 'Téléphone de l’enseigne')->onlyOnForms(),
             TextField::new('enseigneEmail', 'Email de l’enseigne')->onlyOnForms(),
             TextField::new('enseigneSiteWeb', 'Site web de l’enseigne')->onlyOnForms(),

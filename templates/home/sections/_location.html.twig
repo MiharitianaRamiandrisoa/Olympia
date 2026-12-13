@@ -1,5 +1,5 @@
 {% set addressText = address ? address.contenu : "Centre commercial OLYMPIA\nTanjombato, Antananarivo 102, Madagascar\n(en face du pont Tanjombato)" %}
-{% set mapQuery = ('Olympia Madagascar, ' ~ addressText)|replace({'\n': ', '}) %}
+{% set mapQuery = ('Olympia Madagascar, ' ~ addressText|striptags)|replace({'\n': ', '}) %}
 {% set mapEmbedUrl = 'https://www.google.com/maps?q=' ~ (mapQuery|url_encode) ~ '&output=embed' %}
 <section id="localisation" class="scroll-mt-24 bg-sand-50 py-16 md:py-20">
   <div class="container-site grid items-center gap-10 lg:grid-cols-[0.8fr_1.2fr]">
@@ -16,7 +16,7 @@
         </span>
         <div>
           <p class="text-[10px] font-semibold uppercase tracking-wide text-brand-600">{{ address ? address.titre : 'Localisation' }}</p>
-          <p class="mt-1 whitespace-pre-line text-sm leading-6 text-olympia-ink">{{ addressText }}</p>
+          <div class="rich-content mt-1 whitespace-pre-line text-sm leading-6 text-olympia-ink">{{ addressText|sanitize_html }}</div>
         </div>
       </div>
 

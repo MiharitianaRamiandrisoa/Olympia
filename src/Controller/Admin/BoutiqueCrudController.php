@@ -45,7 +45,7 @@ final class BoutiqueCrudController extends AbstractEntityCrudController
 
         return array_merge([
             TextField::new('enseigneNom', 'Nom de l’enseigne')->onlyOnForms()->setRequired(true),
-            TextareaField::new('description', 'Description de la boutique')->onlyOnForms(),
+            $this->richTextField('description', 'Description de la boutique'),
             AssociationField::new('categorie', 'Catégorie')
                 ->renderAsNativeWidget()
                 ->setFormTypeOption('required', false)

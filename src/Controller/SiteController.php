@@ -236,11 +236,13 @@ class SiteController extends AbstractController
             return [
                 'title' => $oeuvre->getTitre() ?? 'Œuvre Olympia',
                 'artist' => $oeuvre->getArtiste()?->getNom() ?? 'Artiste Olympia',
-                'artistId' => $oeuvre->getArtiste()?->getId(),
+                'artistSlug' => $oeuvre->getArtiste()?->getSlug(),
                 'category' => $oeuvre->getCategorie()?->getNom() ?? 'Art',
                 'year' => $oeuvre->getAnnee() ?? (int) date('Y'),
                 'medium' => $oeuvre->getTechnique() ?? 'Œuvre originale',
                 'size' => $oeuvre->getDimensions() ?? '—',
+                'price' => $oeuvre->getPrix(),
+                'description' => $oeuvre->getDescription() ?? '',
                 'ratio' => ($oeuvre->getImageMedia()?->getLargeur() && $oeuvre->getImageMedia()?->getHauteur())
                     ? sprintf('%d/%d', $oeuvre->getImageMedia()->getLargeur(), $oeuvre->getImageMedia()->getHauteur())
                     : '4/5',
@@ -251,11 +253,23 @@ class SiteController extends AbstractController
         return $this->render('galerie/index.html.twig', ['works' => $works]);
     }
 
-    #[Route('/galerie-virtuelle/artistes/{id}', name: 'app_galerie_artiste_detail', methods: ['GET'])]
+    #[Route('/galerie-virtuelle/artistes/{id<\d+>}', name: 'app_galerie_artiste_detail_legacy', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function galerieArtisteDetail(int $id, ArtisteRepository $artisteRepository, OeuvreRepository $oeuvreRepository): Response
+    public function galerieArtisteDetailLegacy(int $id, ArtisteRepository $artisteRepository): Response
     {
         $artiste = $artisteRepository->findOneBy(['id' => $id, 'estActif' => true]);
+        if (!$artiste || !$artiste->getSlug()) {
+            throw $this->createNotFoundException('Artiste introuvable.');
+        }
+
+        return $this->redirectToRoute('app_galerie_artiste_detail', ['slug' => $artiste->getSlug()], Response::HTTP_MOVED_PERMANENTLY);
+    }
+
+    #[Route('/galerie-virtuelle/artistes/{slug}', name: 'app_galerie_artiste_detail', requirements: ['slug' => '[a-z][a-z0-9]*(?:-[a-z0-9]+)*'], methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function galerieArtisteDetail(string $slug, ArtisteRepository $artisteRepository, OeuvreRepository $oeuvreRepository): Response
+    {
+        $artiste = $artisteRepository->findOneBy(['slug' => $slug, 'estActif' => true]);
         if (!$artiste) {
             throw $this->createNotFoundException('Artiste introuvable.');
         }
@@ -264,6 +278,12 @@ class SiteController extends AbstractController
             'title' => $oeuvre->getTitre(),
             'category' => $oeuvre->getCategorie()?->getNom() ?? 'Art',
             'year' => $oeuvre->getAnnee(),
+            'price' => $oeuvre->getPrix(),
+            'dimensions' => $oeuvre->getDimensions(),
+            'description' => $oeuvre->getDescription(),
+            'ratio' => ($oeuvre->getImageMedia()?->getLargeur() && $oeuvre->getImageMedia()?->getHauteur())
+                ? sprintf('%d/%d', $oeuvre->getImageMedia()->getLargeur(), $oeuvre->getImageMedia()->getHauteur())
+                : '4/5',
             'image' => $oeuvre->getImageMedia()?->getChemin(),
         ], $oeuvreRepository->findBy(['artiste' => $artiste, 'estActive' => true], ['ordre' => 'ASC']));
 

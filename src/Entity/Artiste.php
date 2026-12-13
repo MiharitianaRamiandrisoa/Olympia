@@ -11,6 +11,7 @@ class Artiste
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
     #[ORM\Column(length: 150)] private ?string $nom = null;
+    #[ORM\Column(length: 180, unique: true)] private ?string $slug = null;
     #[ORM\Column(type: 'text', nullable: true)] private ?string $biographie = null;
     #[ORM\Column(length: 150, nullable: true)] private ?string $specialite = null;
     #[ORM\Column(length: 180, nullable: true)] private ?string $email = null;
@@ -26,6 +27,8 @@ class Artiste
     public function getId(): ?int { return $this->id; }
     public function getNom(): ?string { return $this->nom; }
     public function setNom(string $v): static { $this->nom = $v; return $this; }
+    public function getSlug(): ?string { return $this->slug; }
+    public function setSlug(string $v): static { $this->slug = $v; return $this; }
     public function getBiographie(): ?string { return $this->biographie; }
     public function setBiographie(?string $v): static { $this->biographie = $v; return $this; }
     public function getSpecialite(): ?string { return $this->specialite; }

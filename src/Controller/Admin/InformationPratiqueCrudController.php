@@ -5,7 +5,6 @@ namespace App\Controller\Admin;
 use App\Entity\InformationPratique;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 
@@ -23,7 +22,7 @@ final class InformationPratiqueCrudController extends AbstractEntityCrudControll
                 'Contact' => 'contact',
             ]),
             TextField::new('titre', 'Titre'),
-            TextareaField::new('contenu', 'Contenu'),
+            $this->richTextField('contenu', 'Contenu'),
             IntegerField::new('ordreAffichage', 'Ordre'),
             BooleanField::new('estActif', 'Actif')->renderAsSwitch(),
         ];

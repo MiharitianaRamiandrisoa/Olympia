@@ -25,7 +25,7 @@
       <p class="gallery-eyebrow"><i></i>Artiste Olympia</p>
       <h1>{{ artiste.nom }}</h1>
       {% if artiste.specialite %}<p class="gallery-lead">{{ artiste.specialite }}</p>{% endif %}
-      {% if artiste.biographie %}<div class="gallery-artist-bio">{{ artiste.biographie|nl2br }}</div>{% endif %}
+      {% if artiste.biographie %}<div class="gallery-artist-bio rich-content">{{ artiste.biographie|sanitize_html }}</div>{% endif %}
       <div class="gallery-artist-links">
         {% if artiste.siteWeb %}<a href="{{ artiste.siteWeb }}" target="_blank" rel="noopener">Site web</a>{% endif %}
         {% if artiste.instagram %}<a href="{{ artiste.instagram }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
@@ -40,8 +40,9 @@
           {% for work in works %}
             <article class="gallery-piece gallery-piece-static">
               {% set srcset = responsive_srcset(work.image) %}
-              <div class="gallery-frame"{% if work.image %} style="background-color:#f4efe3"{% endif %}><i class="gallery-art">{% if work.image %}<img src="{{ optimized_image(work.image) }}"{% if srcset %} srcset="{{ srcset }}" sizes="(max-width: 820px) 50vw, (max-width: 1020px) 50vw, 30vw"{% endif %} alt="{{ work.title }}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block">{% endif %}</i></div>
-              <div class="gallery-tag"><b>{{ work.title }}</b><span>{{ work.category }}{% if work.year %} · {{ work.year }}{% endif %}</span></div>
+              <div class="gallery-frame" style="aspect-ratio: {{ work.ratio|default('4/5') }};{% if work.image %}background-color:#f4efe3{% endif %}"><i class="gallery-art">{% if work.image %}<img src="{{ optimized_image(work.image) }}"{% if srcset %} srcset="{{ srcset }}" sizes="(max-width: 820px) 50vw, (max-width: 1020px) 50vw, 30vw"{% endif %} alt="{{ work.title }}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block">{% endif %}</i></div>
+              <div class="gallery-tag"><b>{{ work.title }}</b><span>{{ work.category }}{% if work.year %} · {{ work.year }}{% endif %}{% if work.price %} · {{ work.price|number_format(0, ',', ' ') }} Ar{% endif %}</span></div>
+              {% if work.description %}<div class="gallery-work-description rich-content">{{ work.description|sanitize_html }}</div>{% endif %}
             </article>
           {% endfor %}
         </div>

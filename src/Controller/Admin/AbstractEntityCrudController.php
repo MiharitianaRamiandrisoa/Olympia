@@ -22,6 +22,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
+use FOS\CKEditorBundle\Form\Type\CKEditorType;
 use App\Entity\Boutique;
 use App\Entity\BoutiquePhoto;
 use App\Entity\AbonnementNewsletter;
@@ -65,6 +66,7 @@ abstract class AbstractEntityCrudController extends AbstractCrudController
     {
         return $crud
             ->addFormTheme('admin/form/photo_upload.html.twig')
+            ->addFormTheme('@FOSCKEditor/Form/ckeditor_widget.html.twig')
             ->setPageTitle(Crud::PAGE_NEW, 'Ajouter ' . $this->getPageEntityLabel())
             ->setPageTitle(Crud::PAGE_EDIT, 'Modifier ' . $this->getPageEntityLabel());
     }
@@ -129,6 +131,32 @@ abstract class AbstractEntityCrudController extends AbstractCrudController
     public function configureAssets(Assets $assets): Assets
     {
         return $assets->addAssetMapperEntry('app');
+    }
+
+    protected function richTextField(string $propertyName, ?string $label = null): Field
+    {
+        return Field::new($propertyName, $label)
+            ->setFormType(CKEditorType::class)
+            ->setFormTypeOption('config_name', 'olympia')
+            ->setFormTypeOption('sanitize_html', true)
+            ->onlyOnForms();
+    }
+
+    private function shouldUseRichText(string $fieldName): bool
+    {
+        return match (static::$entityClass) {
+            Actualite::class => $fieldName === 'contenu',
+            Artiste::class => $fieldName === 'biographie',
+            Boutique::class,
+            Exposition::class,
+            Oeuvre::class,
+            Restaurant::class,
+            Service::class => $fieldName === 'description',
+            Evenement::class => in_array($fieldName, ['description', 'informationsComplementaires'], true),
+            InformationPratique::class => $fieldName === 'contenu',
+            Promotion::class => in_array($fieldName, ['description', 'conditions'], true),
+            default => false,
+        };
     }
 
     public function configureFields(string $pageName): iterable
@@ -201,7 +229,11 @@ abstract class AbstractEntityCrudController extends AbstractCrudController
             } elseif (in_array($type, ['datetime', 'datetime_immutable', 'datetimetz', 'datetimetz_immutable'], true)) {
                 yield DateTimeField::new($fieldName);
             } elseif ($type === 'text') {
-                yield TextareaField::new($fieldName);
+                if ($pageName !== Crud::PAGE_INDEX && $this->shouldUseRichText($fieldName)) {
+                    yield $this->richTextField($fieldName);
+                } else {
+                    yield TextareaField::new($fieldName);
+                }
             } else {
                 yield TextField::new($fieldName);
             }

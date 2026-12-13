@@ -1,0 +1,15 @@
+fos_ck_editor:
+    base_path: 'ckeditor/'
+    js_path: 'ckeditor/ckeditor.js'
+    default_config: olympia
+    configs:
+        olympia:
+            language: fr
+            versionCheck: false
+            removePlugins: 'notification'
+            toolbar:
+                - [ 'Bold', 'Italic', 'Underline', 'Strike', '-', 'RemoveFormat' ]
+                - [ 'NumberedList', 'BulletedList', '-', 'Outdent', 'Indent' ]
+                - [ 'JustifyLeft', 'JustifyCenter', 'JustifyRight' ]
+                - [ 'Link', 'Blockquote', 'Table' ]
+                - [ 'Undo', 'Redo' ]

@@ -65,7 +65,7 @@
         <p class="gallery-eyebrow" id="gallery-lightbox-category"></p>
         <h2 id="gallery-lightbox-title"></h2>
         <dl id="gallery-lightbox-details"></dl>
-        <p class="gallery-lightbox-description">Description de l’œuvre disponible auprès de l’équipe Olympia.</p>
+        <div class="gallery-lightbox-description rich-content" id="gallery-lightbox-description">Description de l’œuvre disponible auprès de l’équipe Olympia.</div>
         <a class="gallery-cta" href="{{ path('app_contact') }}">Contacter Olympia <span aria-hidden="true">→</span></a>
       </div>
     </div>
@@ -89,10 +89,12 @@
     {% for work in works %}
       {% set gallery_works = gallery_works|merge([work|merge({
         image: optimized_image(work.image),
-        imageSrcset: responsive_srcset(work.image)
+        imageSrcset: responsive_srcset(work.image),
+        description: work.description|default('')|sanitize_html
       })]) %}
     {% endfor %}
-    const GALLERY_WORKS = {{ gallery_works|json_encode|raw }};
+    const GALLERY_WORKS = {{ gallery_works|json_encode(constant('JSON_HEX_TAG'))|raw }};
+    const artistUrlTemplate = {{ path('app_galerie_artiste_detail', {'slug': 'artist-slug-placeholder'})|json_encode|raw }};
     const galleryWall = document.getElementById('gallery-wall');
     const galleryPills = document.getElementById('gallery-pills');
     const galleryDialog = document.getElementById('gallery-dialog');
@@ -129,11 +131,21 @@
       piece.innerHTML = `<div class="gallery-frame" style="aspect-ratio:${work.ratio}"><i class="gallery-art" style="${artCss(index, work.image)}">${imageMarkup(work)}</i></div><div class="gallery-tag"><b>${work.title}</b><span>${work.artist} · ${work.category} · ${work.year}</span></div>`;
       piece.addEventListener('click', () => {
         const lightboxArt = document.getElementById('gallery-lightbox-art');
+        lightboxArt.parentElement.style.aspectRatio = work.ratio;
         lightboxArt.setAttribute('style', artCss(index, work.image));
         lightboxArt.innerHTML = imageMarkup(work, true);
         document.getElementById('gallery-lightbox-category').textContent = work.category;
         document.getElementById('gallery-lightbox-title').textContent = work.title;
         document.getElementById('gallery-lightbox-details').innerHTML = `<dt>Artiste</dt><dd>${work.artist}</dd><dt>Année</dt><dd>${work.year}</dd><dt>Technique</dt><dd>${work.medium}</dd><dt>Dimensions</dt><dd>${work.size}</dd>`;
+        if (work.price) {
+          const details = document.getElementById('gallery-lightbox-details');
+          const priceLabel = document.createElement('dt');
+          const priceValue = document.createElement('dd');
+          priceLabel.textContent = 'Prix';
+          priceValue.textContent = work.price + ' Ar';
+          details.append(priceLabel, priceValue);
+        }
+        document.getElementById('gallery-lightbox-description').innerHTML = work.description || 'Description de l’œuvre disponible auprès de l’équipe Olympia.';
         galleryDialog.showModal();
       });
       galleryWall.appendChild(piece);
@@ -153,8 +165,8 @@
 
     [...new Set(GALLERY_WORKS.map((work) => work.artist))].forEach((artist) => {
       const count = GALLERY_WORKS.filter((work) => work.artist === artist).length;
-      const artistId = GALLERY_WORKS.find((work) => work.artist === artist)?.artistId;
-      const artistUrl = artistId ? `{{ path('app_galerie_artiste_detail', {'id': 0}) }}`.replace('/0', `/${artistId}`) : '#oeuvres';
+      const artistSlug = GALLERY_WORKS.find((work) => work.artist === artist)?.artistSlug;
+      const artistUrl = artistSlug ? artistUrlTemplate.replace('artist-slug-placeholder', encodeURIComponent(artistSlug)) : '#oeuvres';
       galleryArtists.insertAdjacentHTML('beforeend', `<a class="gallery-artist" href="${artistUrl}"><div class="gallery-initial">${artist[0]}</div><b>${artist}</b><span>${count} œuvre${count > 1 ? 's' : ''} exposée${count > 1 ? 's' : ''}</span></a>`);
     });
 

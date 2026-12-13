@@ -15,7 +15,7 @@
           </span>
           <div>
             <p class="text-[10px] font-semibold uppercase tracking-wide text-brand-600">{{ item.titre }}</p>
-            <p class="mt-1 whitespace-pre-line text-xs leading-4 text-olympia-ink">{{ item.contenu }}</p>
+            <div class="rich-content mt-1 text-xs leading-4 text-olympia-ink">{{ item.contenu|sanitize_html }}</div>
           </div>
         </article>
       {% else %}
