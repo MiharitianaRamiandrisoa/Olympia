@@ -42,7 +42,7 @@ final class UtilisateurCrudController extends AbstractEntityCrudController
             array_unshift($passwordConstraints, new NotBlank(message: 'Le mot de passe est obligatoire.'));
         }
 
-        yield TextField::new('motDePasse', 'Mot de passe')
+        yield TextField::new('plainPassword', 'Mot de passe')
             ->onlyOnForms()
             ->setFormType(PasswordType::class)
             ->setFormTypeOption('always_empty', true)
@@ -72,12 +72,7 @@ final class UtilisateurCrudController extends AbstractEntityCrudController
     public function updateEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
         if ($entityInstance instanceof Utilisateur) {
-            $plainPassword = trim((string) $entityInstance->getMotDePasse());
-            $originalData = $entityManager->getUnitOfWork()->getOriginalEntityData($entityInstance);
-
-            if ($plainPassword === '') {
-                $entityInstance->setMotDePasse((string) ($originalData['motDePasse'] ?? ''));
-            } else {
+            if ($entityInstance->getPlainPassword() !== null && $entityInstance->getPlainPassword() !== '') {
                 $this->hashPlainPassword($entityInstance);
             }
         }
@@ -87,11 +82,12 @@ final class UtilisateurCrudController extends AbstractEntityCrudController
 
     private function hashPlainPassword(Utilisateur $user): void
     {
-        $password = (string) $user->getMotDePasse();
-        if ($password === '' || password_get_info($password)['algo'] !== 0) {
+        $password = $user->getPlainPassword();
+        if ($password === null || $password === '') {
             return;
         }
 
         $user->setMotDePasse($this->passwordHasher->hashPassword($user, $password));
+        $user->setPlainPassword(null);
     }
 }
