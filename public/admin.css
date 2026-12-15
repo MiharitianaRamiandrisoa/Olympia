@@ -43,6 +43,13 @@ body { background-color: #FAF6EC; color: #1A4A54; }
     filter: brightness(0) invert(1);
 }
 
+@media (max-width: 767.98px) {
+    .ea-sidebar-logo .admin-olympia-logo {
+        width: 140px;
+        max-width: calc(100vw - 90px);
+    }
+}
+
 .content-header-title .title {
     color: #1A4A54;
     letter-spacing: -0.02em;
