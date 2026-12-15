@@ -96,7 +96,9 @@ jobs:
               'MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=0' \
               'NEWSLETTER_FROM=newsletter@olympia-madagascar.mg' \
               'OLYMPIA_SESSION_IDLE_TIMEOUT=3600' \
-              'PAYMENT_HOLD_MINUTES=15' > .env
+              'PAYMENT_HOLD_MINUTES=15' \
+              'OLYMPIA_THEME_OVERRIDE=auto' > .env 
+
 
             if [ -z "${APP_SECRET:-}" ] || [ -z "${DB_HOST:-}" ] || [ -z "${DB_NAME:-}" ] || [ -z "${DB_USER:-}" ] || [ -z "${DB_PASSWORD:-}" ] || [ -z "${MAILER_USERNAME:-}" ] || [ -z "${MAILER_PASSWORD:-}" ] || [ -z "${ACTUALITE_IMPORT_API_KEY:-}" ] || [ -z "${EVENEMENT_IMPORT_API_KEY:-}" ] || [ -z "${PROMOTION_IMPORT_API_KEY:-}" ]; then
               echo "ERREUR : secrets de production incomplets, y compris ceux du SMTP newsletter."
