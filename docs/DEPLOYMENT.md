@@ -1,6 +1,6 @@
 # Procédure de déploiement Olympia
 
-Le CI/CD transfère uniquement les sources par FTP. Composer et les migrations sont exécutés sur le serveur via SSH, afin de ne pas transférer `vendor`, `node_modules` ou les assets compilés par FTP.
+Le CI/CD installe Composer et Node.js sur le runner GitHub, construit `vendor` et les assets, puis transfère le résultat par FTP. Le serveur exécute uniquement les migrations Doctrine et le nettoyage du cache Symfony via SSH.
 
 ## Préproduction
 
@@ -20,7 +20,7 @@ Le job de préproduction attend les secrets GitHub suivants :
 
 Les identifiants SSH de production sont réutilisés par défaut. Le serveur FTP de production peut être réutilisé via `FTP_HOST`, mais le login et le mot de passe préproduction restent obligatoires afin d'éviter tout envoi avec le compte de production.
 
-Le serveur SSH de préproduction doit disposer de PHP 8.2 ou supérieur et de Composer, comme le serveur de production. Les assets peuvent être compilés séparément sur le serveur avec npm si nécessaire.
+Le serveur SSH de préproduction doit disposer de PHP 8.2 ou supérieur. Composer et Node.js sont installés uniquement sur le runner GitHub ; le serveur ne compile pas les assets.
 
 Le mot de passe de la base ne doit pas être ajouté dans `.env`, dans le dépôt ou dans le workflow. Il doit uniquement être enregistré dans le secret GitHub `PREPROD_DB_PASSWORD`.
 
@@ -45,61 +45,24 @@ Le workflow peut être lancé manuellement depuis GitHub :
 3. Choisir la branche `main` pour la production ou `Dev` pour la préproduction.
 4. Lancer le workflow.
 
-Si un job a échoué, utiliser d’abord `Re-run failed jobs` sur l’exécution concernée.
+Pour remettre à jour tout le contenu transférable après une suppression ou un déploiement incomplet, lancer `Run workflow` et activer `Forcer l'envoi de tous les fichiers une fois`. Cela utilise un nouvel état FTP et force la synchronisation complète.
 
 ### Fichier indiqué comme déjà déployé
 
-`SamKirkland/FTP-Deploy-Action` utilise `.ftp-deploy-sync-state.json` pour mémoriser les fichiers déjà transférés. Si le journal indique qu’un fichier est inchangé alors qu’il manque sur le serveur, supprimer uniquement ce fichier d’état dans le dossier FTP cible, puis relancer le workflow manuel. Ne pas supprimer les fichiers du site.
+`SamKirkland/FTP-Deploy-Action` utilise `.ftp-deploy-sync-state.json` pour mémoriser les fichiers déjà transférés. Le mode `Forcer l'envoi de tous les fichiers une fois` utilise un état neuf propre à l’exécution. Ne pas supprimer les fichiers du site pour réinitialiser la synchronisation.
 
 ### Assets compilés
 
-Le workflow exclut `public/build` et `public/assets` du transfert FTP. Après le déploiement des sources, reconstruire les assets sur le serveur avec la procédure ci-dessous, ou vérifier que la compilation est bien exécutée par le pipeline :
+Le workflow construit sur le runner GitHub puis transfère `vendor`, `public/build`, `public/assets` et `public/bundles`. Les dossiers `.env`, `var` et `public/uploads` restent exclus car ils contiennent la configuration, le cache, les logs et les fichiers utilisateurs du serveur.
 
-```bash
-npm ci --include=dev --no-audit --no-fund
-npm run build
-php bin/console importmap:install --env=prod --no-interaction
-php bin/console assets:install public --env=prod --no-interaction
-php bin/console asset-map:compile --env=prod --no-interaction
-php bin/console cache:clear --env=prod
-```
-
-Pour la préproduction, le workflow exécute `composer install`, les migrations et le nettoyage du cache. L'installation de l'ImportMap et la compilation JavaScript/Tailwind restent manuelles sur le serveur SSH.
-
-## 2. Installer et compiler manuellement les assets
+## 2. Vérifier un déploiement
 
 ```bash
 ssh olympiam@web1.simafri.cloud
-# Production : /home/olympiam/domains/olympia-madagascar.mg/public_html
-# Préproduction : /home/olympiam/domains/test.olympia-madagascar.mg/public_html
-# cd /home/olympiam/domains/test.olympia-madagascar.mg/public_html
 cd /home/olympiam/domains/olympia-madagascar.mg/public_html
-
-# Le dossier public/build est ignoré par Git : il faut le reconstruire après chaque déploiement.
-npm ci --include=dev --no-audit --no-fund
-mkdir -p public/build
-npm run build
-
-# SymfonyCasts Tailwind doit aussi trouver le CSS généré par npm.
-mkdir -p var/tailwind
-cp public/build/app.css var/tailwind/app.built.css
-
-php bin/console importmap:install --env=prod --no-interaction
-php bin/console assets:install public --env=prod --no-interaction
-php bin/console asset-map:compile --env=prod --no-interaction
-
-mkdir -p public/assets/vendor/hotwired
-cp -R public/assets/vendor/@hotwired/. public/assets/vendor/hotwired/
-
-mkdir -p public/assets/symfony
-cp -R public/assets/@symfony/. public/assets/symfony/
-
-sed -i \
-  -e 's#/assets/vendor/@hotwired/#/assets/vendor/hotwired/#g' \
-  -e 's#/assets/@symfony/#/assets/symfony/#g' \
-  public/assets/importmap.json
-
-find public -type d -exec chmod 755 {} +
-find public -type f -exec chmod 644 {} +
-php bin/console cache:clear --env=prod
+test -f composer.json
+test -f vendor/autoload.php
+test -f public/build/app.css
+php bin/console doctrine:migrations:status --env=prod
+php bin/console cache:clear --env=prod --no-interaction
 ```

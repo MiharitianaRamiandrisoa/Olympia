@@ -31,7 +31,38 @@ jobs:
       - name: Récupérer le code source
         uses: actions/checkout@v4
 
-      - name: Déployer uniquement les sources par FTP
+      - name: Prepare PHP build environment
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: ctype, iconv, intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare Node build environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build dependencies and assets on runner
+        env:
+          APP_ENV: prod
+          APP_DEBUG: '0'
+          APP_SECRET: build-only-secret
+          DATABASE_URL: mysql://build:build@127.0.0.1:3306/build?serverVersion=8.0
+          OLYMPIA_THEME_OVERRIDE: auto
+        run: |
+          composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-progress --optimize-autoloader
+          npm ci --include=dev --no-audit --no-fund
+          mkdir -p public/build
+          npm run build
+          mkdir -p var/cache var/log var/share
+          php bin/console importmap:install --env=prod --no-interaction
+          php bin/console assets:install public --env=prod --no-interaction
+          php bin/console asset-map:compile --env=prod --no-interaction
+
+      - name: Transférer le code et les dépendances par FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
@@ -50,15 +81,12 @@ jobs:
             **/.env
             **/.env.*
             **/node_modules/**
-            **/vendor/**
             **/var/**
-            **/public/assets/**
-            **/public/build/**
             **/public/uploads/**
             **/assets/vendor/**
             **/.phpunit.cache/**
 
-      - name: Installer les dépendances PHP et préparer Symfony
+      - name: Finaliser le déploiement sur le serveur
         uses: appleboy/ssh-action@v1.2.0
         env:
           APP_SECRET: ${{ secrets.APP_SECRET }}
@@ -129,33 +157,21 @@ jobs:
             export APP_DEBUG=0
             mkdir -p var/cache var/log var/share
 
-            command -v composer >/dev/null 2>&1 || { echo "ERROR: Composer is not available."; exit 1; }
-            php --version | head -n 1
-            composer --version
-
-            composer install \
-              --no-dev \
-              --no-scripts \
-              --no-interaction \
-              --prefer-dist \
-              --no-progress \
-              --optimize-autoloader
-
-            test -f vendor/friendsofsymfony/ckeditor-bundle/src/Form/Type/CKEditorType.php || { echo "ERROR: FOS CKEditor is missing from vendor. Reinstall dependencies from composer.lock."; exit 1; }
-
-            php bin/console assets:install public --env=prod --no-interaction
+            test -f vendor/autoload.php || { echo "ERROR: vendor/autoload.php is missing from the deployment. The runner build was not transferred."; exit 1; }
+            test -f vendor/friendsofsymfony/ckeditor-bundle/src/Form/Type/CKEditorType.php || { echo "ERROR: FOS CKEditor is missing from the transferred vendor directory."; exit 1; }
+            test -f public/build/app.css || { echo "ERROR: public/build/app.css is missing from the runner build."; exit 1; }
+            test -f public/bundles/easyadmin/entrypoints.json || { echo "ERROR: EasyAdmin assets are missing from the runner build."; exit 1; }
 
             php bin/console doctrine:migrations:migrate \
               --env=prod \
               --no-interaction \
               --allow-no-migration
 
-            php bin/console asset-map:compile --env=prod
             php bin/console cache:clear --env=prod
             find public -type d -exec chmod 755 {} +
             find public -type f -exec chmod 644 {} +
 
-            echo "Deployment completed. JavaScript assets are managed manually on the server."
+            echo "Deployment completed. Dependencies and assets were built on GitHub Actions."
 
   deploy-preprod:
     if: ${{ github.ref_name == 'Dev' || github.ref_name == 'dev' }}
@@ -169,7 +185,38 @@ jobs:
       - name: Récupérer le code source
         uses: actions/checkout@v4
 
-      - name: Déployer les sources par FTP
+      - name: Prepare PHP build environment
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: ctype, iconv, intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare Node build environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build dependencies and assets on runner
+        env:
+          APP_ENV: prod
+          APP_DEBUG: '0'
+          APP_SECRET: build-only-secret
+          DATABASE_URL: mysql://build:build@127.0.0.1:3306/build?serverVersion=8.0
+          OLYMPIA_THEME_OVERRIDE: auto
+        run: |
+          composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-progress --optimize-autoloader
+          npm ci --include=dev --no-audit --no-fund
+          mkdir -p public/build
+          npm run build
+          mkdir -p var/cache var/log var/share
+          php bin/console importmap:install --env=prod --no-interaction
+          php bin/console assets:install public --env=prod --no-interaction
+          php bin/console asset-map:compile --env=prod --no-interaction
+
+      - name: Transférer le code et les dépendances par FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.PREPROD_FTP_HOST }}
@@ -188,15 +235,12 @@ jobs:
             **/.env
             **/.env.*
             **/node_modules/**
-            **/vendor/**
             **/var/**
-            **/public/assets/**
-            **/public/build/**
             **/public/uploads/**
             **/assets/vendor/**
             **/.phpunit.cache/**
 
-      - name: Installer les dépendances PHP et préparer Symfony
+      - name: Finaliser le déploiement sur le serveur
         uses: appleboy/ssh-action@v1.2.0
         env:
           APP_SECRET: ${{ secrets.PREPROD_APP_SECRET }}
@@ -257,21 +301,10 @@ jobs:
             export APP_DEBUG=0
             mkdir -p var/cache var/log var/share
 
-            command -v composer >/dev/null 2>&1 || { echo "ERROR: Composer is not available."; exit 1; }
-            php --version | head -n 1
-            composer --version
-
-            composer install \
-              --no-dev \
-              --no-scripts \
-              --no-interaction \
-              --prefer-dist \
-              --no-progress \
-              --optimize-autoloader
-
-            test -f vendor/friendsofsymfony/ckeditor-bundle/src/Form/Type/CKEditorType.php || { echo "ERROR: FOS CKEditor is missing from vendor. Reinstall dependencies from composer.lock."; exit 1; }
-
-            php bin/console assets:install public --env=prod --no-interaction
+            test -f vendor/autoload.php || { echo "ERROR: vendor/autoload.php is missing from the preproduction deployment. The runner build was not transferred."; exit 1; }
+            test -f vendor/friendsofsymfony/ckeditor-bundle/src/Form/Type/CKEditorType.php || { echo "ERROR: FOS CKEditor is missing from the transferred vendor directory."; exit 1; }
+            test -f public/build/app.css || { echo "ERROR: public/build/app.css is missing from the runner build."; exit 1; }
+            test -f public/bundles/easyadmin/entrypoints.json || { echo "ERROR: EasyAdmin assets are missing from the runner build."; exit 1; }
 
             php bin/console doctrine:migrations:sync-metadata-storage --env=prod --no-interaction
             php bin/console doctrine:migrations:migrate --env=prod --no-interaction --allow-no-migration
@@ -280,4 +313,4 @@ jobs:
             find public -type d -exec chmod 755 {} +
             find public -type f -exec chmod 644 {} +
 
-            echo "Deployment completed. JavaScript assets are managed manually on the server."
+            echo "Deployment completed. Dependencies and assets were built on GitHub Actions."
