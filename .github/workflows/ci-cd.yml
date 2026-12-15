@@ -131,6 +131,10 @@ jobs:
               --no-progress \
               --optimize-autoloader
 
+            # composer est exécuté sans scripts ; installer explicitement les assets des bundles,
+            # notamment ceux d'EasyAdmin dans public/bundles/easyadmin.
+            php bin/console assets:install public --env=prod --no-interaction
+
             php bin/console doctrine:migrations:migrate \
               --env=prod \
               --no-interaction \
@@ -250,6 +254,10 @@ jobs:
               --prefer-dist \
               --no-progress \
               --optimize-autoloader
+
+            # composer est exécuté sans scripts ; installer explicitement les assets des bundles,
+            # notamment ceux d'EasyAdmin dans public/bundles/easyadmin.
+            php bin/console assets:install public --env=prod --no-interaction
 
             php bin/console doctrine:migrations:sync-metadata-storage --env=prod --no-interaction
             php bin/console doctrine:migrations:migrate --env=prod --no-interaction --allow-no-migration
