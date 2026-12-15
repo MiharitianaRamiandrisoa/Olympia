@@ -24,5 +24,7 @@ final class Version20261210100000 extends AbstractMigration
         $this->addSql('ALTER TABLE oeuvre DROP prix');
     }
 }
+ 
+ 
 
 
