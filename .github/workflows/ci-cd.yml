@@ -245,7 +245,7 @@ jobs:
               'NEWSLETTER_FROM=newsletter@olympia-madagascar.mg' \
               'OLYMPIA_SESSION_IDLE_TIMEOUT=3600' \
               'PAYMENT_HOLD_MINUTES=15' \
-              'OLYMPIA_THEME_OVERRIDE=default' > .env
+              'OLYMPIA_THEME_OVERRIDE=auto' > .env
 
             DB_USER_URL="$(php -r 'echo rawurlencode(getenv("DB_USER"));')"
             DB_PASSWORD_URL="$(php -r 'echo rawurlencode(getenv("DB_PASSWORD"));')"
