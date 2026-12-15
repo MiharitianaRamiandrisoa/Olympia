@@ -57,6 +57,8 @@ jobs:
           npm ci --include=dev --no-audit --no-fund
           mkdir -p public/build var/cache var/log var/share
           npm run build
+          mkdir -p var/tailwind
+          cp public/build/app.css var/tailwind/app.built.css
           php bin/console importmap:install --env=prod --no-interaction
           php bin/console assets:install public --env=prod --no-interaction
           php bin/console asset-map:compile --env=prod --no-interaction
@@ -80,7 +82,9 @@ jobs:
             **/.env
             **/.env.*
             **/node_modules/**
-            **/var/**
+            **/var/cache/**
+            **/var/log/**
+            **/var/share/**
             **/public/uploads/**
             **/assets/vendor/**
             **/.phpunit.cache/**
@@ -160,6 +164,7 @@ jobs:
             test -f vendor/friendsofsymfony/ckeditor-bundle/src/Form/Type/CKEditorType.php || { echo "ERROR: FOS CKEditor is missing from the transferred vendor directory."; exit 1; }
             test -f public/build/app.css || { echo "ERROR: public/build/app.css is missing from the transferred build."; exit 1; }
             test -f public/bundles/easyadmin/entrypoints.json || { echo "ERROR: EasyAdmin assets are missing from the transferred build."; exit 1; }
+            test -f var/tailwind/app.built.css || { echo "ERROR: the built Tailwind CSS is missing from the transferred build."; exit 1; }
 
             php bin/console doctrine:migrations:migrate \
               --env=prod \
@@ -210,6 +215,8 @@ jobs:
           npm ci --include=dev --no-audit --no-fund
           mkdir -p public/build var/cache var/log var/share
           npm run build
+          mkdir -p var/tailwind
+          cp public/build/app.css var/tailwind/app.built.css
           php bin/console importmap:install --env=prod --no-interaction
           php bin/console assets:install public --env=prod --no-interaction
           php bin/console asset-map:compile --env=prod --no-interaction
@@ -233,7 +240,9 @@ jobs:
             **/.env
             **/.env.*
             **/node_modules/**
-            **/var/**
+            **/var/cache/**
+            **/var/log/**
+            **/var/share/**
             **/public/uploads/**
             **/assets/vendor/**
             **/.phpunit.cache/**
@@ -303,6 +312,7 @@ jobs:
             test -f vendor/friendsofsymfony/ckeditor-bundle/src/Form/Type/CKEditorType.php || { echo "ERROR: FOS CKEditor is missing from the transferred vendor directory."; exit 1; }
             test -f public/build/app.css || { echo "ERROR: public/build/app.css is missing from the transferred build."; exit 1; }
             test -f public/bundles/easyadmin/entrypoints.json || { echo "ERROR: EasyAdmin assets are missing from the transferred build."; exit 1; }
+            test -f var/tailwind/app.built.css || { echo "ERROR: the built Tailwind CSS is missing from the transferred build."; exit 1; }
 
             php bin/console doctrine:migrations:sync-metadata-storage --env=prod --no-interaction
             php bin/console doctrine:migrations:migrate --env=prod --no-interaction --allow-no-migration
