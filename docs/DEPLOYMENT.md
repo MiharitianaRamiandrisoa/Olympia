@@ -55,7 +55,7 @@ Si un job a échoué, utiliser d’abord `Re-run failed jobs` sur l’exécution
 
 Le workflow transfère d'abord les sources, sans `vendor`, `node_modules`, `public/build`, `public/assets`, `public/bundles` ni `var`. L'étape SSH construit ensuite Composer et le CSS Tailwind sur le serveur.
 
-La compilation JavaScript, l'ImportMap et les assets Hotwired/Symfony sont préparés manuellement sur le serveur.
+La compilation JavaScript, l'ImportMap et les assets Hotwired/Symfony sont préparés manuellement sur le serveur. Les fichiers Hotwired doivent être copiés dans `public/assets/hotwired` et non dans un chemin contenant `@` ou `vendor`, car l'hébergement peut bloquer ces URLs.
 
 ## 2. Vérifier un déploiement
 

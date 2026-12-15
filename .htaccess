@@ -6,6 +6,12 @@
     RewriteCond %{REQUEST_URI} !^/public(?:/|$)
     RewriteRule ^$ public/index.php [L]
 
+    # Certains hébergements bloquent les URLs contenant /vendor/.
+    # Les fichiers Hotwired/Symfony sont copiés dans des chemins publics sûrs.
+    RewriteRule ^assets/vendor/hotwired/(.*)$ public/assets/hotwired/$1 [L]
+    RewriteRule ^assets/vendor/@hotwired/(.*)$ public/assets/hotwired/$1 [L]
+    RewriteRule ^assets/@symfony/(.*)$ public/assets/symfony/$1 [L]
+
     RewriteCond %{REQUEST_URI} !^/public(?:/|$)
     RewriteRule ^(.+)$ public/$1 [L]
 </IfModule>
