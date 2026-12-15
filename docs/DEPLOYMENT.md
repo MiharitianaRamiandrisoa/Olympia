@@ -20,7 +20,7 @@ Le job de préproduction attend les secrets GitHub suivants :
 
 Les identifiants SSH de production sont réutilisés par défaut. Le serveur FTP de production peut être réutilisé via `FTP_HOST`, mais le login et le mot de passe préproduction restent obligatoires afin d'éviter tout envoi avec le compte de production.
 
-Le serveur SSH de préproduction doit disposer de PHP 8.2 ou supérieur et de Composer, comme le serveur de production. Les assets peuvent être compilés séparément sur le serveur avec npm si nécessaire.
+Le serveur SSH de préproduction doit disposer de PHP 8.2 ou supérieur et de Composer. Node.js/npm servent uniquement à construire le CSS Tailwind ; les assets JavaScript sont préparés manuellement.
 
 Le mot de passe de la base ne doit pas être ajouté dans `.env`, dans le dépôt ou dans le workflow. Il doit uniquement être enregistré dans le secret GitHub `PREPROD_DB_PASSWORD`.
 
@@ -53,9 +53,9 @@ Si un job a échoué, utiliser d’abord `Re-run failed jobs` sur l’exécution
 
 ### Assets compilés
 
-Le workflow transfère d'abord les sources, sans `vendor`, `node_modules`, `public/build`, `public/assets`, `public/bundles` ni `var`. L'étape SSH construit ensuite Composer, npm, Tailwind et l'ImportMap sur le serveur.
+Le workflow transfère d'abord les sources, sans `vendor`, `node_modules`, `public/build`, `public/assets`, `public/bundles` ni `var`. L'étape SSH construit ensuite Composer et le CSS Tailwind sur le serveur.
 
-Le workflow copie également les assets `@hotwired` et `@symfony` vers des chemins sans caractère `@`, car certains hébergements renvoient une erreur `403` sur ces URLs.
+La compilation JavaScript, l'ImportMap et les assets Hotwired/Symfony sont préparés manuellement sur le serveur.
 
 ## 2. Vérifier un déploiement
 
@@ -68,7 +68,6 @@ cd /home/olympiam/domains/olympia-madagascar.mg/public_html
 
 test -f composer.json
 test -f vendor/autoload.php
-test -f public/assets/importmap.json
-find public/assets -maxdepth 1 -type f -name 'app-*.js' -print -quit
+test -f public/build/app.css
 php bin/console cache:clear --env=prod --no-interaction
 ```
