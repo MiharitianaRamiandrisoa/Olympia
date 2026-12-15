@@ -8,7 +8,10 @@
   <link rel="icon" href="{{ asset('images/logo/favico/favicon-32x32.png') }}?v=olympia-4" type="image/png" sizes="32x32">
   <title>Connexion au back-office | Olympia</title>
   <link rel="stylesheet" href="{{ asset('build/app.css') }}?v=20261009-2">
-  {{ importmap('app') }}
+  {{ importmap('app')|replace({
+    '/assets/vendor/@hotwired/': '/assets/hotwired/',
+    '/assets/@symfony/': '/assets/symfony/'
+  })|raw }}
 </head>
 <body class="min-h-screen bg-olympia-cream text-olympia-ink">
   <main class="grid min-h-screen lg:grid-cols-2">

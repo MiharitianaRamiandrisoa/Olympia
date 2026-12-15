@@ -6,7 +6,9 @@
 {% block main_background %}bg-white{% endblock %}
 
 {% block head_preloads %}
-  <link rel="preload" as="image" href="{{ optimized_image('images/hero-olympia.png') }}" fetchpriority="high">
+  {% set hero_path = 'images/hero-olympia.png' %}
+  {% set hero_srcset = responsive_srcset(hero_path) %}
+  <link rel="preload" as="image" href="{{ optimized_image(hero_path) }}"{% if hero_srcset %} imagesrcset="{{ hero_srcset }}" imagesizes="100vw"{% endif %} fetchpriority="high">
 {% endblock %}
 
 {% block body %}
