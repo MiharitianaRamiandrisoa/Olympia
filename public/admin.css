@@ -48,6 +48,14 @@ body { background-color: #FAF6EC; color: #1A4A54; }
         width: 140px;
         max-width: calc(100vw - 90px);
     }
+
+    /* EasyAdmin renders the dashboard title in .responsive-header on mobile. */
+    .responsive-header #responsive-header-logo .admin-olympia-logo {
+        display: block;
+        width: 140px;
+        max-width: calc(100vw - 120px);
+        height: auto;
+    }
 }
 
 .content-header-title .title {
