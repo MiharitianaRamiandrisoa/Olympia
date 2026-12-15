@@ -149,6 +149,26 @@ jobs:
             php bin/console importmap:install --env=prod --no-interaction
             php bin/console assets:install public --env=prod --no-interaction
             php bin/console asset-map:compile --env=prod --no-interaction
+            mkdir -p public/assets/vendor/hotwired
+            cp -R public/assets/vendor/@hotwired/. public/assets/vendor/hotwired/
+            mkdir -p public/assets/symfony
+            cp -R public/assets/@symfony/. public/assets/symfony/
+            php -r '
+              $path = "public/assets/importmap.json";
+              $data = json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+              foreach ($data as &$entry) {
+                  if (is_array($entry) && isset($entry["path"])) {
+                      $entry["path"] = str_replace(
+                          ["/assets/vendor/@hotwired/", "/assets/@symfony/"],
+                          ["/assets/vendor/hotwired/", "/assets/symfony/"],
+                          $entry["path"]
+                      );
+                  }
+              }
+              file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL);
+            '
+            test -s public/assets/importmap.json || { echo "ERROR: public/assets/importmap.json was not generated."; exit 1; }
+            test -n "$(find public/assets -maxdepth 1 -type f -name 'app-*.js' -print -quit)" || { echo "ERROR: the compiled application JavaScript file was not generated."; exit 1; }
 
             php bin/console doctrine:migrations:migrate \
               --env=prod \
@@ -281,6 +301,26 @@ jobs:
             php bin/console importmap:install --env=prod --no-interaction
             php bin/console assets:install public --env=prod --no-interaction
             php bin/console asset-map:compile --env=prod --no-interaction
+            mkdir -p public/assets/vendor/hotwired
+            cp -R public/assets/vendor/@hotwired/. public/assets/vendor/hotwired/
+            mkdir -p public/assets/symfony
+            cp -R public/assets/@symfony/. public/assets/symfony/
+            php -r '
+              $path = "public/assets/importmap.json";
+              $data = json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+              foreach ($data as &$entry) {
+                  if (is_array($entry) && isset($entry["path"])) {
+                      $entry["path"] = str_replace(
+                          ["/assets/vendor/@hotwired/", "/assets/@symfony/"],
+                          ["/assets/vendor/hotwired/", "/assets/symfony/"],
+                          $entry["path"]
+                      );
+                  }
+              }
+              file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL);
+            '
+            test -s public/assets/importmap.json || { echo "ERROR: public/assets/importmap.json was not generated in preproduction."; exit 1; }
+            test -n "$(find public/assets -maxdepth 1 -type f -name 'app-*.js' -print -quit)" || { echo "ERROR: the compiled application JavaScript file was not generated in preproduction."; exit 1; }
 
             php bin/console doctrine:migrations:sync-metadata-storage --env=prod --no-interaction
             php bin/console doctrine:migrations:migrate --env=prod --no-interaction --allow-no-migration
