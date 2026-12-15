@@ -3,6 +3,11 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Compatibilité avec les anciennes ImportMaps déjà mises en cache.
+    # Certains hébergements refusent les chemins contenant @ ou /vendor/.
+    RewriteRule ^assets/vendor/@hotwired/(.*)$ assets/hotwired/$1 [L]
+    RewriteRule ^assets/@symfony/(.*)$ assets/symfony/$1 [L]
+
     # Toute route Symfony qui ne correspond pas à un fichier réel passe par index.php.
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
