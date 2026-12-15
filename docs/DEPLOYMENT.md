@@ -53,20 +53,11 @@ Si un job a échoué, utiliser d’abord `Re-run failed jobs` sur l’exécution
 
 ### Assets compilés
 
-Le workflow exclut `public/build` et `public/assets` du transfert FTP. Après le déploiement des sources, reconstruire les assets sur le serveur avec la procédure ci-dessous, ou vérifier que la compilation est bien exécutée par le pipeline :
+Le workflow transfère d'abord les sources, sans `vendor`, `node_modules`, `public/build`, `public/assets`, `public/bundles` ni `var`. L'étape SSH construit ensuite Composer, npm, Tailwind et l'ImportMap sur le serveur.
 
-```bash
-npm ci --include=dev --no-audit --no-fund
-npm run build
-php bin/console importmap:install --env=prod --no-interaction
-php bin/console assets:install public --env=prod --no-interaction
-php bin/console asset-map:compile --env=prod --no-interaction
-php bin/console cache:clear --env=prod
-```
+Le workflow copie également les assets `@hotwired` et `@symfony` vers des chemins sans caractère `@`, car certains hébergements renvoient une erreur `403` sur ces URLs.
 
-Pour la préproduction, le workflow exécute `composer install`, les migrations et le nettoyage du cache. L'installation de l'ImportMap et la compilation JavaScript/Tailwind restent manuelles sur le serveur SSH.
-
-## 2. Installer et compiler manuellement les assets
+## 2. Vérifier un déploiement
 
 ```bash
 ssh olympiam@web1.simafri.cloud
@@ -75,31 +66,9 @@ ssh olympiam@web1.simafri.cloud
 # cd /home/olympiam/domains/test.olympia-madagascar.mg/public_html
 cd /home/olympiam/domains/olympia-madagascar.mg/public_html
 
-# Le dossier public/build est ignoré par Git : il faut le reconstruire après chaque déploiement.
-npm ci --include=dev --no-audit --no-fund
-mkdir -p public/build
-npm run build
-
-# SymfonyCasts Tailwind doit aussi trouver le CSS généré par npm.
-mkdir -p var/tailwind
-cp public/build/app.css var/tailwind/app.built.css
-
-php bin/console importmap:install --env=prod --no-interaction
-php bin/console assets:install public --env=prod --no-interaction
-php bin/console asset-map:compile --env=prod --no-interaction
-
-mkdir -p public/assets/vendor/hotwired
-cp -R public/assets/vendor/@hotwired/. public/assets/vendor/hotwired/
-
-mkdir -p public/assets/symfony
-cp -R public/assets/@symfony/. public/assets/symfony/
-
-sed -i \
-  -e 's#/assets/vendor/@hotwired/#/assets/vendor/hotwired/#g' \
-  -e 's#/assets/@symfony/#/assets/symfony/#g' \
-  public/assets/importmap.json
-
-find public -type d -exec chmod 755 {} +
-find public -type f -exec chmod 644 {} +
-php bin/console cache:clear --env=prod
+test -f composer.json
+test -f vendor/autoload.php
+test -f public/assets/importmap.json
+find public/assets -maxdepth 1 -type f -name 'app-*.js' -print -quit
+php bin/console cache:clear --env=prod --no-interaction
 ```
