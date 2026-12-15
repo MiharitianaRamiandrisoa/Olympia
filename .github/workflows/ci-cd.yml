@@ -146,6 +146,20 @@ jobs:
             mkdir -p public/build
             npm run build
 
+            # Construire les assets JavaScript sur le serveur. Certains hébergements
+            # refusent les URLs contenant "@" ou "/vendor/" (403), notamment
+            # /assets/vendor/@hotwired/turbo/...
+            php bin/console importmap:install --env=prod --no-interaction
+            php bin/console assets:install public --env=prod --no-interaction
+            php bin/console asset-map:compile --env=prod --no-interaction
+            mkdir -p public/assets/hotwired public/assets/symfony
+            cp -R public/assets/vendor/@hotwired/. public/assets/hotwired/
+            cp -R public/assets/@symfony/. public/assets/symfony/
+            sed -i \
+              -e 's#/assets/vendor/@hotwired/#/assets/hotwired/#g' \
+              -e 's#/assets/@symfony/#/assets/symfony/#g' \
+              public/assets/importmap.json
+
             php bin/console doctrine:migrations:migrate \
               --env=prod \
               --no-interaction \
@@ -155,7 +169,9 @@ jobs:
             find public -type d -exec chmod 755 {} +
             find public -type f -exec chmod 644 {} +
 
-            echo "Deployment completed. JavaScript assets must be prepared manually on the server."
+            test -f public/assets/importmap.json || { echo "ERROR: JavaScript importmap was not compiled."; exit 1; }
+            test -n "$(find public/assets/hotwired -type f -name 'turbo.index-*.js' -print -quit)" || { echo "ERROR: Turbo asset was not copied to a safe path."; exit 1; }
+            echo "Deployment completed. JavaScript assets were compiled with safe public paths."
 
   deploy-preprod:
     if: ${{ github.ref_name == 'Dev' || github.ref_name == 'dev' }}
@@ -274,6 +290,20 @@ jobs:
             mkdir -p public/build
             npm run build
 
+            # Construire les assets JavaScript sur le serveur. Certains hébergements
+            # refusent les URLs contenant "@" ou "/vendor/" (403), notamment
+            # /assets/vendor/@hotwired/turbo/...
+            php bin/console importmap:install --env=prod --no-interaction
+            php bin/console assets:install public --env=prod --no-interaction
+            php bin/console asset-map:compile --env=prod --no-interaction
+            mkdir -p public/assets/hotwired public/assets/symfony
+            cp -R public/assets/vendor/@hotwired/. public/assets/hotwired/
+            cp -R public/assets/@symfony/. public/assets/symfony/
+            sed -i \
+              -e 's#/assets/vendor/@hotwired/#/assets/hotwired/#g' \
+              -e 's#/assets/@symfony/#/assets/symfony/#g' \
+              public/assets/importmap.json
+
             php bin/console doctrine:migrations:sync-metadata-storage --env=prod --no-interaction
             php bin/console doctrine:migrations:migrate --env=prod --no-interaction --allow-no-migration
             php bin/console cache:clear --env=prod
@@ -281,4 +311,6 @@ jobs:
             find public -type d -exec chmod 755 {} +
             find public -type f -exec chmod 644 {} +
 
-            echo "Deployment completed. JavaScript assets must be prepared manually on the preproduction server."
+            test -f public/assets/importmap.json || { echo "ERROR: JavaScript importmap was not compiled."; exit 1; }
+            test -n "$(find public/assets/hotwired -type f -name 'turbo.index-*.js' -print -quit)" || { echo "ERROR: Turbo asset was not copied to a safe path."; exit 1; }
+            echo "Deployment completed. JavaScript assets were compiled with safe public paths."

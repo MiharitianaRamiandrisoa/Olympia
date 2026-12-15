@@ -20,6 +20,11 @@ DirectoryIndex index.php
 </IfModule>
 
 <IfModule mod_headers.c>
+    # Ne pas annoncer des fonctionnalités publicitaires expérimentales
+    # que certains navigateurs ne reconnaissent pas.
+    Header always unset Permissions-Policy
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"
+
     <FilesMatch "\.(?:css|js|jpg|jpeg|png|webp|avif|svg|ico)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
