@@ -238,7 +238,6 @@ class SiteController extends AbstractController
                 'artist' => $oeuvre->getArtiste()?->getNom() ?? 'Artiste Olympia',
                 'artistSlug' => $oeuvre->getArtiste()?->getSlug(),
                 'category' => $oeuvre->getCategorie()?->getNom() ?? 'Art',
-                'year' => $oeuvre->getAnnee() ?? (int) date('Y'),
                 'medium' => $oeuvre->getTechnique() ?? 'Œuvre originale',
                 'size' => $oeuvre->getDimensions() ?? '—',
                 'price' => $oeuvre->getPrix(),
@@ -277,7 +276,6 @@ class SiteController extends AbstractController
         $works = array_map(static fn (\App\Entity\Oeuvre $oeuvre): array => [
             'title' => $oeuvre->getTitre(),
             'category' => $oeuvre->getCategorie()?->getNom() ?? 'Art',
-            'year' => $oeuvre->getAnnee(),
             'price' => $oeuvre->getPrix(),
             'dimensions' => $oeuvre->getDimensions(),
             'description' => $oeuvre->getDescription(),

@@ -55,7 +55,7 @@ final class SeedGalerieDemoCommand extends Command
         foreach ($works as $index => [$titre, $artiste, $categorie, $url, $technique, $largeur, $hauteur]) {
             $slug = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $titre)), '-'));
             $oeuvre = $this->entityManager->getRepository(Oeuvre::class)->findOneBy(['slug' => $slug]) ?? (new Oeuvre())->setTitre($titre)->setSlug($slug);
-            $oeuvre->setArtiste($artistes[$artiste])->setCategorie($categories[$categorie])->setTechnique($technique)->setAnnee(2026)->setOrdre($index)->setEstActive(true)->setEstMiseEnAvant($index < 3);
+            $oeuvre->setArtiste($artistes[$artiste])->setCategorie($categories[$categorie])->setTechnique($technique)->setOrdre($index)->setEstActive(true)->setEstMiseEnAvant($index < 3);
             $media = $oeuvre->getImageMedia() ?? (new Media());
             $media->setNomOriginal($titre.'.jpg')->setNomFichier(basename($url))->setChemin($url)->setType('image')->setTypeMime('image/jpeg')->setTaille('0')->setLargeur($largeur)->setHauteur($hauteur)->setTexteAlternatif($titre)->setEstActif(true)->setDateCreation(new \DateTimeImmutable())->setDateModification(new \DateTimeImmutable());
             $this->entityManager->persist($media);

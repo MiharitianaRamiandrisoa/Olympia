@@ -128,7 +128,7 @@
       piece.className = 'gallery-piece';
       piece.dataset.category = work.category;
       piece.setAttribute('aria-label', `Ouvrir ${work.title}`);
-      piece.innerHTML = `<div class="gallery-frame" style="aspect-ratio:${work.ratio}"><i class="gallery-art" style="${artCss(index, work.image)}">${imageMarkup(work)}</i></div><div class="gallery-tag"><b>${work.title}</b><span>${work.artist} · ${work.category} · ${work.year}</span></div>`;
+      piece.innerHTML = `<div class="gallery-frame" style="aspect-ratio:${work.ratio}"><i class="gallery-art" style="${artCss(index, work.image)}">${imageMarkup(work)}</i></div><div class="gallery-tag"><b>${work.title}</b><span>${work.artist} · ${work.category}</span></div>`;
       piece.addEventListener('click', () => {
         const lightboxArt = document.getElementById('gallery-lightbox-art');
         lightboxArt.parentElement.style.aspectRatio = work.ratio;
@@ -136,7 +136,7 @@
         lightboxArt.innerHTML = imageMarkup(work, true);
         document.getElementById('gallery-lightbox-category').textContent = work.category;
         document.getElementById('gallery-lightbox-title').textContent = work.title;
-        document.getElementById('gallery-lightbox-details').innerHTML = `<dt>Artiste</dt><dd>${work.artist}</dd><dt>Année</dt><dd>${work.year}</dd><dt>Technique</dt><dd>${work.medium}</dd><dt>Dimensions</dt><dd>${work.size}</dd>`;
+        document.getElementById('gallery-lightbox-details').innerHTML = `<dt>Artiste</dt><dd>${work.artist}</dd><dt>Technique</dt><dd>${work.medium}</dd><dt>Dimensions</dt><dd>${work.size}</dd>`;
         if (work.price) {
           const details = document.getElementById('gallery-lightbox-details');
           const priceLabel = document.createElement('dt');
