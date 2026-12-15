@@ -51,7 +51,7 @@ jobs:
           APP_DEBUG: '0'
           APP_SECRET: build-only-secret
           DATABASE_URL: mysql://build:build@127.0.0.1:3306/build?serverVersion=8.0
-          OLYMPIA_THEME_OVERRIDE: auto
+          OLYMPIA_THEME_OVERRIDE: default
         run: |
           composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-progress --optimize-autoloader
           npm ci --include=dev --no-audit --no-fund
@@ -135,7 +135,7 @@ jobs:
               'NEWSLETTER_FROM=newsletter@olympia-madagascar.mg' \
               'OLYMPIA_SESSION_IDLE_TIMEOUT=3600' \
               'PAYMENT_HOLD_MINUTES=15' \
-              'OLYMPIA_THEME_OVERRIDE=auto' > .env 
+              'OLYMPIA_THEME_OVERRIDE=default' > .env
 
 
             if [ -z "${APP_SECRET:-}" ] || [ -z "${DB_HOST:-}" ] || [ -z "${DB_NAME:-}" ] || [ -z "${DB_USER:-}" ] || [ -z "${DB_PASSWORD:-}" ] || [ -z "${MAILER_USERNAME:-}" ] || [ -z "${MAILER_PASSWORD:-}" ] || [ -z "${ACTUALITE_IMPORT_API_KEY:-}" ] || [ -z "${EVENEMENT_IMPORT_API_KEY:-}" ] || [ -z "${PROMOTION_IMPORT_API_KEY:-}" ]; then
@@ -205,7 +205,7 @@ jobs:
           APP_DEBUG: '0'
           APP_SECRET: build-only-secret
           DATABASE_URL: mysql://build:build@127.0.0.1:3306/build?serverVersion=8.0
-          OLYMPIA_THEME_OVERRIDE: auto
+          OLYMPIA_THEME_OVERRIDE: default
         run: |
           composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-progress --optimize-autoloader
           npm ci --include=dev --no-audit --no-fund
@@ -289,7 +289,7 @@ jobs:
               'NEWSLETTER_FROM=newsletter@olympia-madagascar.mg' \
               'OLYMPIA_SESSION_IDLE_TIMEOUT=3600' \
               'PAYMENT_HOLD_MINUTES=15' \
-              'OLYMPIA_THEME_OVERRIDE=auto' > .env
+              'OLYMPIA_THEME_OVERRIDE=default' > .env
 
             DB_USER_URL="$(php -r 'echo rawurlencode(getenv("DB_USER"));')"
             DB_PASSWORD_URL="$(php -r 'echo rawurlencode(getenv("DB_PASSWORD"));')"
