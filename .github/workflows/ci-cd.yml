@@ -7,6 +7,12 @@ on:
   push:
     branches: [main, Dev, dev]
   workflow_dispatch:
+    inputs:
+      full_deploy:
+        description: 'Forcer l’envoi de tous les fichiers une fois'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +40,8 @@ jobs:
           protocol: ftps
           port: 21
           server-dir: ${{ secrets.FTP_SERVER_DIR || '/public_html/' }}
+          # Un lancement manuel complet utilise un état neuf à chaque exécution.
+          state-name: ${{ inputs.full_deploy == true && format('.ftp-deploy-sync-state-full-{0}.json', github.run_id) || '.ftp-deploy-sync-state.json' }}
           local-dir: ./
           security: strict
           exclude: |
@@ -81,6 +89,7 @@ jobs:
             test -f composer.json || { echo "ERROR: composer.json is missing from the deployment directory."; exit 1; }
             test -f bin/console || { echo "ERROR: Symfony bin/console is missing from the deployment directory."; exit 1; }
             test -f src/Kernel.php || { echo "ERROR: src/Kernel.php is missing from the deployment directory. Check FTP_SERVER_DIR and SSH_SERVER_DIR, then run a full deployment."; exit 1; }
+            test -d src/Entity || { echo "ERROR: src/Entity is missing from the deployment directory. Check FTP_SERVER_DIR and SSH_SERVER_DIR, then run a full deployment."; exit 1; }
 
             umask 077
             if [ -z "${APP_SECRET:-}" ] || [ -z "${DB_HOST:-}" ] || [ -z "${DB_NAME:-}" ] || [ -z "${DB_USER:-}" ] || [ -z "${DB_PASSWORD:-}" ]; then
@@ -132,6 +141,8 @@ jobs:
               --no-progress \
               --optimize-autoloader
 
+            php bin/console assets:install public --env=prod --no-interaction
+
             php bin/console doctrine:migrations:migrate \
               --env=prod \
               --no-interaction \
@@ -165,6 +176,8 @@ jobs:
           protocol: ftps
           port: 21
           server-dir: ${{ secrets.PREPROD_FTP_SERVER_DIR || '/public_html/' }}
+          # Un lancement manuel complet utilise un état neuf à chaque exécution.
+          state-name: ${{ inputs.full_deploy == true && format('.ftp-deploy-sync-state-full-{0}.json', github.run_id) || '.ftp-deploy-sync-state.json' }}
           local-dir: ./
           security: strict
           exclude: |
@@ -211,6 +224,7 @@ jobs:
             test -f composer.json || { echo "ERROR: composer.json is missing from the preproduction directory."; exit 1; }
             test -f bin/console || { echo "ERROR: Symfony bin/console is missing from the preproduction directory."; exit 1; }
             test -f src/Kernel.php || { echo "ERROR: src/Kernel.php is missing from the preproduction directory. Check PREPROD_FTP_SERVER_DIR and PREPROD_SSH_SERVER_DIR, then run a full deployment."; exit 1; }
+            test -d src/Entity || { echo "ERROR: src/Entity is missing from the preproduction directory. Check PREPROD_FTP_SERVER_DIR and PREPROD_SSH_SERVER_DIR, then run a full deployment."; exit 1; }
 
             umask 077
             if [ -z "${APP_SECRET:-}" ] || [ -z "${DB_NAME:-}" ] || [ -z "${DB_USER:-}" ] || [ -z "${DB_PASSWORD:-}" ] || [ -z "${ACTUALITE_IMPORT_API_KEY:-}" ] || [ -z "${EVENEMENT_IMPORT_API_KEY:-}" ] || [ -z "${PROMOTION_IMPORT_API_KEY:-}" ]; then
@@ -252,6 +266,8 @@ jobs:
               --prefer-dist \
               --no-progress \
               --optimize-autoloader
+
+            php bin/console assets:install public --env=prod --no-interaction
 
             php bin/console doctrine:migrations:sync-metadata-storage --env=prod --no-interaction
             php bin/console doctrine:migrations:migrate --env=prod --no-interaction --allow-no-migration
