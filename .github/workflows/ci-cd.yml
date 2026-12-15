@@ -31,39 +31,7 @@ jobs:
       - name: Récupérer le code source
         uses: actions/checkout@v4
 
-      - name: Préparer PHP pour la construction
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: ctype, iconv, intl
-          tools: composer:v2
-          coverage: none
-
-      - name: Préparer Node.js pour la construction
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Construire les dépendances et les assets
-        env:
-          APP_ENV: prod
-          APP_DEBUG: '0'
-          APP_SECRET: build-only-secret
-          DATABASE_URL: mysql://build:build@127.0.0.1:3306/build?serverVersion=8.0
-          OLYMPIA_THEME_OVERRIDE: default
-        run: |
-          composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-progress --optimize-autoloader
-          npm ci --include=dev --no-audit --no-fund
-          mkdir -p public/build var/cache var/log var/share
-          npm run build
-          mkdir -p var/tailwind
-          cp public/build/app.css var/tailwind/app.built.css
-          php bin/console importmap:install --env=prod --no-interaction
-          php bin/console assets:install public --env=prod --no-interaction
-          php bin/console asset-map:compile --env=prod --no-interaction
-
-      - name: Transférer tous les fichiers nécessaires par FTP
+      - name: Transférer les sources par FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
@@ -71,7 +39,7 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           port: 21
-          server-dir: ${{ secrets.FTP_SERVER_DIR || '/public_html/' }}
+          server-dir: /public_html/
           # Un lancement manuel complet utilise un état neuf à chaque exécution.
           state-name: ${{ inputs.full_deploy == true && format('.ftp-deploy-sync-state-full-{0}.json', github.run_id) || '.ftp-deploy-sync-state.json' }}
           local-dir: ./
@@ -83,9 +51,10 @@ jobs:
             **/.env.*
             **/node_modules/**
             **/vendor/**
-            **/var/cache/**
-            **/var/log/**
-            **/var/share/**
+            **/var/**
+            **/public/assets/**
+            **/public/build/**
+            **/public/bundles/**
             **/public/uploads/**
             **/assets/vendor/**
             **/.phpunit.cache/**
@@ -113,7 +82,7 @@ jobs:
           script: |
             set -eu
 
-            SERVER_DIR='${{ secrets.SSH_SERVER_DIR || '/home/olympiam/domains/olympia-madagascar.mg/public_html' }}'
+            SERVER_DIR='/home/olympiam/domains/olympia-madagascar.mg/public_html'
             cd "$SERVER_DIR"
             export PATH="$HOME/.local/bin:$PATH"
             echo "SSH user: $(whoami)"
@@ -161,6 +130,7 @@ jobs:
             export APP_DEBUG=0
             mkdir -p var/cache var/log var/share
 
+            command -v npm >/dev/null 2>&1 || { echo "ERROR: npm is not available on the server."; exit 1; }
             command -v composer >/dev/null 2>&1 || { echo "ERROR: Composer is not available on the server."; exit 1; }
             composer install \
               --no-dev \
@@ -172,11 +142,13 @@ jobs:
 
             test -f vendor/autoload.php || { echo "ERROR: vendor/autoload.php was not built on the server."; exit 1; }
             test -f vendor/friendsofsymfony/ckeditor-bundle/src/Form/Type/CKEditorType.php || { echo "ERROR: FOS CKEditor is missing from the server vendor directory."; exit 1; }
-            test -f public/build/app.css || { echo "ERROR: public/build/app.css is missing from the transferred build."; exit 1; }
-            test -f public/bundles/easyadmin/entrypoints.json || { echo "ERROR: EasyAdmin assets are missing from the transferred build."; exit 1; }
-            test -f var/tailwind/app.built.css || { echo "ERROR: the built Tailwind CSS is missing from the transferred build."; exit 1; }
-
+            npm ci --include=dev --no-audit --no-fund
+            mkdir -p public/build var/tailwind
+            npm run build
+            cp public/build/app.css var/tailwind/app.built.css
+            php bin/console importmap:install --env=prod --no-interaction
             php bin/console assets:install public --env=prod --no-interaction
+            php bin/console asset-map:compile --env=prod --no-interaction
 
             php bin/console doctrine:migrations:migrate \
               --env=prod \
@@ -187,7 +159,7 @@ jobs:
             find public -type d -exec chmod 755 {} +
             find public -type f -exec chmod 644 {} +
 
-            echo "Deployment completed. Vendor was built on the server; frontend assets were built on GitHub Actions."
+            echo "Deployment completed. Sources were transferred first; dependencies and assets were built on the server."
 
   deploy-preprod:
     if: ${{ github.ref_name == 'Dev' || github.ref_name == 'dev' }}
@@ -201,39 +173,7 @@ jobs:
       - name: Récupérer le code source
         uses: actions/checkout@v4
 
-      - name: Préparer PHP pour la construction
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: ctype, iconv, intl
-          tools: composer:v2
-          coverage: none
-
-      - name: Préparer Node.js pour la construction
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Construire les dépendances et les assets
-        env:
-          APP_ENV: prod
-          APP_DEBUG: '0'
-          APP_SECRET: build-only-secret
-          DATABASE_URL: mysql://build:build@127.0.0.1:3306/build?serverVersion=8.0
-          OLYMPIA_THEME_OVERRIDE: default
-        run: |
-          composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-progress --optimize-autoloader
-          npm ci --include=dev --no-audit --no-fund
-          mkdir -p public/build var/cache var/log var/share
-          npm run build
-          mkdir -p var/tailwind
-          cp public/build/app.css var/tailwind/app.built.css
-          php bin/console importmap:install --env=prod --no-interaction
-          php bin/console assets:install public --env=prod --no-interaction
-          php bin/console asset-map:compile --env=prod --no-interaction
-
-      - name: Transférer tous les fichiers nécessaires par FTP
+      - name: Transférer les sources par FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.PREPROD_FTP_HOST }}
@@ -241,7 +181,7 @@ jobs:
           password: ${{ secrets.PREPROD_FTP_PASSWORD }}
           protocol: ftps
           port: 21
-          server-dir: ${{ secrets.PREPROD_FTP_SERVER_DIR || '/public_html/' }}
+          server-dir: /public_html/
           # Un lancement manuel complet utilise un état neuf à chaque exécution.
           state-name: ${{ inputs.full_deploy == true && format('.ftp-deploy-sync-state-full-{0}.json', github.run_id) || '.ftp-deploy-sync-state.json' }}
           local-dir: ./
@@ -253,9 +193,10 @@ jobs:
             **/.env.*
             **/node_modules/**
             **/vendor/**
-            **/var/cache/**
-            **/var/log/**
-            **/var/share/**
+            **/var/**
+            **/public/assets/**
+            **/public/build/**
+            **/public/bundles/**
             **/public/uploads/**
             **/assets/vendor/**
             **/.phpunit.cache/**
@@ -282,7 +223,7 @@ jobs:
           script: |
             set -eu
 
-            SERVER_DIR='${{ secrets.PREPROD_SSH_SERVER_DIR || '/home/olympiam/domains/test.olympia-madagascar.mg/public_html' }}'
+            SERVER_DIR='/home/olympiam/domains/test.olympia-madagascar.mg/public_html'
             cd "$SERVER_DIR"
             export PATH="$HOME/.local/bin:$PATH"
             echo "SSH user: $(whoami)"
@@ -321,6 +262,7 @@ jobs:
             export APP_DEBUG=0
             mkdir -p var/cache var/log var/share
 
+            command -v npm >/dev/null 2>&1 || { echo "ERROR: npm is not available on the preproduction server."; exit 1; }
             command -v composer >/dev/null 2>&1 || { echo "ERROR: Composer is not available on the preproduction server."; exit 1; }
             composer install \
               --no-dev \
@@ -332,11 +274,13 @@ jobs:
 
             test -f vendor/autoload.php || { echo "ERROR: vendor/autoload.php was not built on the preproduction server."; exit 1; }
             test -f vendor/friendsofsymfony/ckeditor-bundle/src/Form/Type/CKEditorType.php || { echo "ERROR: FOS CKEditor is missing from the preproduction server vendor directory."; exit 1; }
-            test -f public/build/app.css || { echo "ERROR: public/build/app.css is missing from the transferred build."; exit 1; }
-            test -f public/bundles/easyadmin/entrypoints.json || { echo "ERROR: EasyAdmin assets are missing from the transferred build."; exit 1; }
-            test -f var/tailwind/app.built.css || { echo "ERROR: the built Tailwind CSS is missing from the transferred build."; exit 1; }
-
+            npm ci --include=dev --no-audit --no-fund
+            mkdir -p public/build var/tailwind
+            npm run build
+            cp public/build/app.css var/tailwind/app.built.css
+            php bin/console importmap:install --env=prod --no-interaction
             php bin/console assets:install public --env=prod --no-interaction
+            php bin/console asset-map:compile --env=prod --no-interaction
 
             php bin/console doctrine:migrations:sync-metadata-storage --env=prod --no-interaction
             php bin/console doctrine:migrations:migrate --env=prod --no-interaction --allow-no-migration
@@ -345,4 +289,4 @@ jobs:
             find public -type d -exec chmod 755 {} +
             find public -type f -exec chmod 644 {} +
 
-            echo "Deployment completed. Vendor was built on the server; frontend assets were built on GitHub Actions."
+            echo "Deployment completed. Sources were transferred first; dependencies and assets were built on the server."
