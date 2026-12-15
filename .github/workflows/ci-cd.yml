@@ -7,6 +7,12 @@ on:
   push:
     branches: [main, Dev, dev]
   workflow_dispatch:
+    inputs:
+      full_deploy:
+        description: 'Forcer l’envoi de tous les fichiers une fois'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +40,9 @@ jobs:
           protocol: ftps
           port: 21
           server-dir: ${{ secrets.FTP_SERVER_DIR || '/public_html/' }}
+          # Une exécution manuelle avec full_deploy=true utilise un nouvel état
+          # afin de renvoyer tous les fichiers sans supprimer le contenu distant.
+          state-name: ${{ inputs.full_deploy == true && '.ftp-deploy-sync-state-full.json' || '.ftp-deploy-sync-state.json' }}
           local-dir: ./
           security: strict
           exclude: |
@@ -168,6 +177,9 @@ jobs:
           protocol: ftps
           port: 21
           server-dir: ${{ secrets.PREPROD_FTP_SERVER_DIR || '/public_html/' }}
+          # Une exécution manuelle avec full_deploy=true utilise un nouvel état
+          # afin de renvoyer tous les fichiers sans supprimer le contenu distant.
+          state-name: ${{ inputs.full_deploy == true && '.ftp-deploy-sync-state-full.json' || '.ftp-deploy-sync-state.json' }}
           local-dir: ./
           security: strict
           exclude: |
