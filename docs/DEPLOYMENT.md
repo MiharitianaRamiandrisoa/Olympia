@@ -1,6 +1,6 @@
 # Procédure de déploiement Olympia
 
-Le CI/CD installe Composer et Node.js sur le runner GitHub, construit `vendor` et les assets, puis transfère le résultat par FTP. Le serveur exécute uniquement les migrations Doctrine et le nettoyage du cache Symfony via SSH.
+Le CI/CD construit les assets front-end sur le runner GitHub, puis les transfère par FTP. Le serveur reconstruit `vendor` avec `composer install`, installe les assets Symfony, puis exécute les migrations Doctrine et le nettoyage du cache.
 
 ## Préproduction
 
@@ -20,7 +20,7 @@ Le job de préproduction attend les secrets GitHub suivants :
 
 Les identifiants SSH de production sont réutilisés par défaut. Le serveur FTP de production peut être réutilisé via `FTP_HOST`, mais le login et le mot de passe préproduction restent obligatoires afin d'éviter tout envoi avec le compte de production.
 
-Le serveur SSH de préproduction doit disposer de PHP 8.2 ou supérieur. Composer et Node.js sont installés uniquement sur le runner GitHub ; le serveur ne compile pas les assets.
+Le serveur SSH de préproduction doit disposer de PHP 8.2 ou supérieur et de Composer. Node.js est installé uniquement sur le runner GitHub ; le serveur reconstruit les dépendances PHP avec Composer.
 
 Le mot de passe de la base ne doit pas être ajouté dans `.env`, dans le dépôt ou dans le workflow. Il doit uniquement être enregistré dans le secret GitHub `PREPROD_DB_PASSWORD`.
 
@@ -53,7 +53,7 @@ Pour remettre à jour tout le contenu transférable après une suppression ou un
 
 ### Assets compilés
 
-Le workflow construit sur le runner GitHub puis transfère `vendor`, `public/build`, `public/assets` et `public/bundles`. Les dossiers `.env`, `var` et `public/uploads` restent exclus car ils contiennent la configuration, le cache, les logs et les fichiers utilisateurs du serveur.
+Le workflow construit sur le runner GitHub puis transfère `public/build`, `public/assets`, `public/bundles` et `var/tailwind`. Le dossier `vendor` est exclu du FTP et est reconstruit sur le serveur avec `composer install`. Les dossiers `.env`, `var/cache`, `var/log`, `var/share` et `public/uploads` restent exclus car ils contiennent la configuration, le cache, les logs et les fichiers utilisateurs du serveur.
 
 ## 2. Vérifier un déploiement
 
